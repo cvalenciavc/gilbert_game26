@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple Scroller - Character Select</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      background: #141720;
+      color: #f4f6fb;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .game-wrapper {
+      position: relative;
+      width: 900px;
+      max-width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      background: #5c94fc;
+      border: 3px solid #2b3245;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD */
+    .hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .hud.active {
+      display: flex;
+    }
+
+    .hud-pill {
+      background: rgba(15, 20, 32, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.3px;
+    }
+
+    /* Overlays (Select & End Screen) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 20, 32, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    h1 {
+      font-size: 32px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #b7c2d6;
+      margin-bottom: 22px;
+      font-size: 15px;
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      width: 100%;
+      max-width: 660px;
+      margin-bottom: 24px;
+    }
+
+    .char-card {
+      background: #1f2638;
+      border: 2px solid #35405c;
+      border-radius: 10px;
+      padding: 16px 12px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .char-card:hover {
+      transform: translateY(-2px);
+      border-color: #6b8afd;
+    }
+
+    .char-card.selected {
+      border-color: #ffd43b;
+      background: #29334d;
+      box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.25);
+    }
+
+    .char-placeholder-box {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: #111;
+      border: 2px dashed rgba(0, 0, 0, 0.45);
+    }
+
+    .char-name {
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .char-tag {
+      font-size: 12px;
+      color: #9fb0cc;
+    }
+
+    .start-prompt {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffd43b;
+      background: rgba(255, 212, 59, 0.12);
+      border: 1px solid rgba(255, 212, 59, 0.4);
+      padding: 10px 20px;
+      border-radius: 8px;
+    }
+
+    .controls-hint {
+      margin-top: 14px;
+      font-size: 13px;
+      color: #8f9db8;
+    }
+
+    .result-title {
+      font-size: 38px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .result-title.win {
+      color: #4ade80;
+    }
+
+    .result-title.lose {
+      color: #f87171;
+    }
+
+    .result-stats {
+      font-size: 18px;
+      margin-bottom: 22px;
+      color: #dbe3f2;
+    }
+
+    button.retry-btn {
+      background: #4f7cff;
+      color: #fff;
+      border: none;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button.retry-btn:hover {
+      background: #3d69eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <canvas id="gameCanvas" width="900" height="506"></canvas>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hud" class="hud">
+      <div class="hud-pill" id="hudChar">Char: -</div>
+      <div class="hud-pill" id="hudPoints">Points: 0 (Goal: 81+)</div>
+      <div class="hud-pill" id="hudTimer">Time: 60s</div>
+    </div>
+
+    <!-- Character Selection Screen -->
+    <div id="selectScreen" class="overlay">
+      <h1>Choose Your Character</h1>
+      <p class="subtitle">Select 1 of 3 characters, then press <strong>ENTER</strong> to start</p>
+
+      <div class="char-grid" id="charGrid">
+        <div class="char-card selected" data-char="0">
+          <div class="char-placeholder-box" style="background:#ff595e;">IMG 1</div>
+          <div class="char-name">Runner Red</div>
+          <div class="char-tag">Placeholder Sprite #1</div>
+        </div>
+        <div class="char-card" data-char="1">
+          <div class="char-placeholder-box" style="background:#1982c4;">IMG 2</div>
+          <div class="char-name"> Jumper Blue</div>
+          <div class="char-tag">Placeholder Sprite #2</div>
+        </div>
+        <div class="char-card" data-char="2">
+          <div class="char-placeholder-box" style="background:#8ac926;">IMG 3</div>
+          <div class="char-name">Dash Green</div>
+          <div class="char-tag">Placeholder Sprite #3</div>
+        </div>
+      </div>
+
+      <div class="start-prompt">Press ENTER to Play</div>
+      <div class="controls-hint">
+        Controls: <strong>Left / Right</strong> Move &bull; <strong>Space</strong> Jump &bull; <strong>Up / Down</strong> Vertical Nudge / Climb-Trim
+      </div>
+    </div>
+
+    <!-- End Screen -->
+    <div id="endScreen" class="overlay hidden">
+      <div id="resultTitle" class="result-title">GAME SUCCESS</div>
+      <div id="resultStats" class="result-stats">Points: 0 | Required for Success: 81+</div>
+      <button id="restartBtn" class="retry-btn">Play Again (Enter)</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * IMAGE PLACEHOLDER CONFIGURATION
+     * Replace `src: null` with image paths like "assets/char1.png" later.
+     * Any image that fails or has `src: null` automatically uses a colored
+     * placeholder box with a label so you can test immediately.
+     * =========================================================================
+     */
+    const SPRITE_SOURCES = {
+      characters: [
+        { name: "Runner Red", src: null, fallbackColor: "#ff595e", label: "P1" },
+        { name: "Jumper Blue", src: null, fallbackColor: "#1982c4", label: "P2" },
+        { name: "Dash Green", src: null, fallbackColor: "#8ac926", label: "P3" }
+      ],
+      target: { src: null, fallbackColor: "#ffd43b", label: "TGT" },
+      platform: { src: null, fallbackColor: "#b5651d", label: "BLK" },
+      ground: { src: null, fallbackColor: "#5c3a21", label: "GND" },
+      background: { src: null, fallbackColor: "#5c94fc", label: "BG" }
+    };
+
+    function loadSprite(cfg) {
+      const entry = {
+        ...cfg,
+        img: null,
+        loaded: false
+      };
+      if (cfg.src) {
+        const image = new Image();
+        image.onload = () => {
+          entry.img = image;
+          entry.loaded = true;
+        };
+        image.src = cfg.src;
+      }
+      return entry;
+    }
+
+    const sprites = {
+      characters: SPRITE_SOURCES.characters.map(loadSprite),
+      target: loadSprite(SPRITE_SOURCES.target),
+      platform: loadSprite(SPRITE_SOURCES.platform),
+      ground: loadSprite(SPRITE_SOURCES.ground),
+      background: loadSprite(SPRITE_SOURCES.background)
+    };
+
+    function drawPlaceholderOrImage(ctx, sprite, x, y, w, h, textColor = "#111") {
+      if (sprite.loaded && sprite.img) {
+        ctx.drawImage(sprite.img, x, y, w, h);
+        return;
+      }
+      ctx.fillStyle = sprite.fallbackColor;
+      ctx.fillRect(x, y, w, h);
+
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+
+      if (sprite.label && w >= 24 && h >= 18) {
+        ctx.fillStyle = textColor;
+        ctx.font = `bold ${Math.min(12, Math.floor(h * 0.35))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(sprite.label, x + w / 2, y + h / 2);
+      }
+    }
+
+    // =========================================================================
+    // GAME CONSTANTS & STATE
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+    const GROUND_Y = HEIGHT - 64;
+
+    const GRAVITY = 1550;
+    const MOVE_SPEED = 310;
+    const JUMP_VELOCITY = -620;
+    const VERTICAL_NUDGE_SPEED = 220;
+    const SCROLL_SPEED = 190;
+    const ROUND_DURATION = 60; // 1 minute
+    const POINTS_PER_TARGET = 10;
+    const WIN_THRESHOLD = 81; // 81 or more = success; <= 80 = fail
+
+    let gameState = "SELECT"; // "SELECT" | "PLAYING" | "ENDED"
+    let selectedCharIndex = 0;
+
+    const keys = {
+      ArrowLeft: false,
+      ArrowRight: false,
+      ArrowUp: false,
+      ArrowDown: false,
+      Space: false
+    };
+
+    const player = {
+      x: 120,
+      y: GROUND_Y - 44,
+      w: 38,
+      h: 44,
+      vx: 0,
+      vy: 0,
+      onGround: false
+    };
+
+    let score = 0;
+    let timeRemaining = ROUND_DURATION;
+    let lastTimestamp = 0;
+    let scrollOffset = 0;
+    let platforms = [];
+    let targets = [];
+    let platformSpawnTimer = 0;
+    let targetSpawnTimer = 0;
+
+    // DOM Elements
+    const hudEl = document.getElementById("hud");
+    const hudCharEl = document.getElementById("hudChar");
+    const hudPointsEl = document.getElementById("hudPoints");
+    const hudTimerEl = document.getElementById("hudTimer");
+    const selectScreenEl = document.getElementById("selectScreen");
+    const endScreenEl = document.getElementById("endScreen");
+    const resultTitleEl = document.getElementById("resultTitle");
+    const resultStatsEl = document.getElementById("resultStats");
+    const charCards = Array.from(document.querySelectorAll(".char-card"));
+    const restartBtn = document.getElementById("restartBtn");
+
+    function setSelectedCharacter(index) {
+      selectedCharIndex = ((index % 3) + 3) % 3;
+      charCards.forEach((card, i) => {
+        card.classList.toggle("selected", i === selectedCharIndex);
+      });
+    }
+
+    charCards.forEach((card) => {
+      card.addEventListener("click", () => {
+        setSelectedCharacter(Number(card.dataset.char));
+      });
+    });
+
+    function resetWorld() {
+      player.x = 120;
+      player.y = GROUND_Y - player.h;
+      player.vx = 0;
+      player.vy = 0;
+      player.onGround = true;
+
+      score = 0;
+      timeRemaining = ROUND_DURATION;
+      scrollOffset = 0;
+      platformSpawnTimer = 0.4;
+      targetSpawnTimer = 0.5;
+
+      // Starter platforms & targets
+      platforms = [
+        { x: 260, y: GROUND_Y - 95, w: 130, h: 24 },
+        { x: 470, y: GROUND_Y - 165, w: 140, h: 24 },
+        { x: 700, y: GROUND_Y - 115, w: 130, h: 24 }
+      ];
+
+      targets = [
+        { x: 310, y: GROUND_Y - 135, size: 28 },
+        { x: 525, y: GROUND_Y - 205, size: 28 },
+        { x: 750, y: GROUND_Y - 155, size: 28 },
+        { x: 880, y: GROUND_Y - 42, size: 28 }
+      ];
+
+      updateHud();
+    }
+
+    function startGame() {
+      resetWorld();
+      gameState = "PLAYING";
+      selectScreenEl.classList.add("hidden");
+      endScreenEl.classList.add("hidden");
+      hudEl.classList.add("active");
+      lastTimestamp = performance.now();
+    }
+
+    function endGame() {
+      gameState = "ENDED";
+      hudEl.classList.remove("active");
+      endScreenEl.classList.remove("hidden");
+
+      const won = score >= WIN_THRESHOLD;
+      resultTitleEl.textContent = won ? "GAME SUCCESS" : "GAME FAILED";
+      resultTitleEl.className = `result-title ${won ? "win" : "lose"}`;
+      resultStatsEl.textContent = `Final Points: ${score} | Condition: ${
+        won ? "81+ Points Achieved" : "Less than 81 Points (Need 81+ to Succeed)"
+      }`;
+    }
+
+    function updateHud() {
+      const charName = sprites.characters[selectedCharIndex].name;
+      hudCharEl.textContent = `Character: ${charName}`;
+      hudPointsEl.textContent = `Points: ${score} (81+ to Win)`;
+      hudTimerEl.textContent = `Time: ${Math.ceil(timeRemaining)}s`;
+    }
+
+    // =========================================================================
+    // INPUT LISTENERS
+    // =========================================================================
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      if (gameState === "SELECT") {
+        if (e.code === "Digit1") setSelectedCharacter(0);
+        if (e.code === "Digit2") setSelectedCharacter(1);
+        if (e.code === "Digit3") setSelectedCharacter(2);
+        if (e.code === "ArrowLeft") setSelectedCharacter(selectedCharIndex - 1);
+        if (e.code === "ArrowRight") setSelectedCharacter(selectedCharIndex + 1);
+        if (e.code === "Enter") startGame();
+        return;
+      }
+
+      if (gameState === "ENDED") {
+        if (e.code === "Enter") startGame();
+        return;
+      }
+
+      if (gameState === "PLAYING") {
+        if (e.code === "Space" && !keys.Space && player.onGround) {
+          player.vy = JUMP_VELOCITY;
+          player.onGround = false;
+        }
+        if (e.code in keys) {
+          keys[e.code] = true;
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.code in keys) {
+        keys[e.code] = false;
+      }
+    });
+
+    restartBtn.addEventListener("click", () => {
+      startGame();
+    });
+
+    // =========================================================================
+    // UPDATE & COLLISION
+    // =========================================================================
+    function rectsOverlap(a, b) {
+      return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+      );
+    }
+
+    function update(dt) {
+      if (gameState !== "PLAYING") return;
+
+      timeRemaining -= dt;
+      if (timeRemaining <= 0) {
+        timeRemaining = 0;
+        updateHud();
+        endGame();
+        return;
+      }
+
+      scrollOffset = (scrollOffset + SCROLL_SPEED * dt) % 64;
+
+      // Horizontal movement
+      player.vx = 0;
+      if (keys.ArrowLeft) player.vx -= MOVE_SPEED;
+      if (keys.ArrowRight) player.vx += MOVE_SPEED;
+      player.x += player.vx * dt;
+
+      // Keep inside screen horizontally
+      if (player.x < 10) player.x = 10;
+      if (player.x + player.w > WIDTH - 10) player.x = WIDTH - 10 - player.w;
+
+      // Up / Down vertical control (air/climb trim + fast-fall)
+      if (keys.ArrowUp && !player.onGround && player.vy > -180) {
+        player.vy -= VERTICAL_NUDGE_SPEED * dt * 2.2;
+      }
+      if (keys.ArrowDown && !player.onGround) {
+        player.vy += VERTICAL_NUDGE_SPEED * dt * 2.5;
+      }
+
+      // Gravity & vertical integration
+      const prevBottom = player.y + player.h;
+      player.vy += GRAVITY * dt;
+      player.y += player.vy * dt;
+      player.onGround = false;
+
+      // One-way top landing on floating platforms (Mario-style)
+      if (player.vy >= 0) {
+        for (const plat of platforms) {
+          const horizontallyAligned =
+            player.x + player.w > plat.x + 4 && player.x < plat.x + plat.w - 4;
+          const crossedTop = prevBottom <= plat.y + 8 && player.y + player.h >= plat.y;
+          if (horizontallyAligned && crossedTop) {
+            player.y = plat.y - player.h;
+            player.vy = 0;
+            player.onGround = true;
+          }
+        }
+      }
+
+      // Ground collision
+      if (player.y + player.h >= GROUND_Y) {
+        player.y = GROUND_Y - player.h;
+        player.vy = 0;
+        player.onGround = true;
+      }
+
+      // Scroll & spawn platforms
+      platformSpawnTimer -= dt;
+      if (platformSpawnTimer <= 0) {
+        const platW = 110 + Math.floor(Math.random() * 70);
+        const levelChoices = [GROUND_Y - 90, GROUND_Y - 155, GROUND_Y - 220];
+        const platY = levelChoices[Math.floor(Math.random() * levelChoices.length)];
+        platforms.push({
+          x: WIDTH + 30,
+          y: platY,
+          w: platW,
+          h: 24
+        });
+        platformSpawnTimer = 1.05 + Math.random() * 0.65;
+      }
+
+      for (const plat of platforms) {
+        plat.x -= SCROLL_SPEED * dt;
+      }
+      platforms = platforms.filter((p) => p.x + p.w > -60);
+
+      // Scroll & spawn targets
+      targetSpawnTimer -= dt;
+      if (targetSpawnTimer <= 0) {
+        const yChoices = [GROUND_Y - 40, GROUND_Y - 130, GROUND_Y - 200, GROUND_Y - 260];
+        const ty = yChoices[Math.floor(Math.random() * yChoices.length)];
+        targets.push({
+          x: WIDTH + 25,
+          y: ty,
+          size: 28
+        });
+        targetSpawnTimer = 0.65 + Math.random() * 0.55;
+      }
+
+      const playerBox = { x: player.x, y: player.y, w: player.w, h: player.h };
+      const remainingTargets = [];
+
+      for (const tgt of targets) {
+        tgt.x -= SCROLL_SPEED * dt;
+        const tgtBox = { x: tgt.x, y: tgt.y, w: tgt.size, h: tgt.size };
+        if (rectsOverlap(playerBox, tgtBox)) {
+          score += POINTS_PER_TARGET;
+        } else if (tgt.x + tgt.size > -50) {
+          remainingTargets.push(tgt);
+        }
+      }
+      targets = remainingTargets;
+
+      updateHud();
+    }
+
+    // =========================================================================
+    // RENDER
+    // =========================================================================
+    function render() {
+      // Background placeholder / image
+      drawPlaceholderOrImage(ctx, sprites.background, 0, 0, WIDTH, GROUND_Y, "#1d3557");
+
+      // Simple scrolling cloud placeholders for depth
+      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 260 - scrollOffset * 0.45) % (WIDTH + 140) + (WIDTH + 140)) % (WIDTH + 140) - 70;
+        const cy = 65 + (i % 2) * 40;
+        ctx.fillRect(cx, cy, 86, 24);
+      }
+
+      // Scrolling ground placeholder / image
+      for (let gx = -scrollOffset; gx < WIDTH + 64; gx += 64) {
+        drawPlaceholderOrImage(ctx, sprites.ground, gx, GROUND_Y, 64, HEIGHT - GROUND_Y, "#fff");
+      }
+
+      // Platforms
+      for (const plat of platforms) {
+        drawPlaceholderOrImage(ctx, sprites.platform, plat.x, plat.y, plat.w, plat.h, "#fff");
+      }
+
+      // Targets
+      for (const tgt of targets) {
+        drawPlaceholderOrImage(ctx, sprites.target, tgt.x, tgt.y, tgt.size, tgt.size, "#111");
+      }
+
+      // Selected Character
+      const activeCharSprite = sprites.characters[selectedCharIndex];
+      drawPlaceholderOrImage(ctx, activeCharSprite, player.x, player.y, player.w, player.h, "#fff");
+    }
+
+    function loop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    resetWorld();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
