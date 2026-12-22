@@ -23,6 +23,15 @@ button:focus-visible{outline:3px solid #7ee8fa}
 .action{background:#e8437a;padding:10px 24px;font-size:16px}
 #wheel{width:auto;height:58%;max-width:90%;aspect-ratio:1}
 @media (prefers-reduced-motion:reduce){.big{animation:none}}
+body { overflow: hidden; }
+.game {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 900px;
+  height: 506px;
+  max-width: none;
+}
 </style>
 </head>
 <body>
@@ -304,6 +313,13 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 choose(0); reset(); requestAnimationFrame(loop);
+function resize() {
+  const scale = Math.min(innerWidth / 900, innerHeight / 506) * 0.98;
+  document.querySelector(".game").style.transform =
+    `translate(-50%, -50%) scale(${scale})`;
+}
+addEventListener("resize", resize);
+resize();
 </script>
 </body>
 </html>
