@@ -1,4 +1,3 @@
-// ===== IMAGE PLACEHOLDERS: put your file paths in src, e.g. "assets/bg.png" =====
 const ASSETS = {
   background: { src: "assets/background.png" },
   players: [
@@ -6,13 +5,15 @@ const ASSETS = {
     { name: "Casper", src: "assets/casper.png", color: "#2e9bea" },
     { name: "Gilbert",  src: "assets/gilbert.png", color: "#8ac926" }
   ],
-  targets: [ // picked at random; each is worth POINTS
+  targets: [ 
     { src: "", color: "#ffcf33", sides: 5 },  // star
     { src: "", color: "#4ee6d0", sides: 4 },  // gem
     { src: "", color: "#ff6fb5", sides: 6 }   // jewel
   ]
 };
-const ROUND = 10, POINTS = 2, GOAL = 200; // exactly 200 counts as a win
+const ROUND = 20, POINTS = 2;
+const NAMES = ["Stars", "Gems", "Jewels"], PRIZES = ["chicken", "fish", "special"];
+let counts, hits, mice, mouseT, onDone;
 
 const $ = id => document.getElementById(id);
 const canvas = $("game"), ctx = canvas.getContext("2d");
@@ -64,6 +65,7 @@ function reset() {
   score = 0; time = ROUND; spawnT = 0; platT = 0;
   player = { x: 120, y: GROUND - 50, w: 42, h: 50, vy: 0, ground: true };
   items = []; plats = []; pops = [];
+  counts = [0, 0, 0]; hits = 0; mice = []; mouseT = .6;
   for (let x = 330; x < W; x += 210) cluster(x);
 }
 function cluster(x) {
@@ -110,8 +112,20 @@ function update(dt) {
     t.x -= SPEED * dt;
     const hit = t.x + 15 > player.x && t.x - 15 < player.x + player.w &&
                 t.y + 15 > player.y && t.y - 15 < player.y + player.h;
-    if (hit) { score += POINTS; pops.push({ x: t.x, y: t.y, life: .6 }); }
+    if (hit) { score += POINTS; counts[ASSETS.targets.indexOf(t.type)]++;
+      pops.push({ x: t.x, y: t.y, life: .6, text: "+2" }); }
     return !hit && t.x > -30;
+  });
+  if ((mouseT -= dt) <= 0) {
+    mice.push({ x: W + 30, y: GROUND - (Math.random() < .7 ? 12 : 125) });
+    mouseT = .9 + Math.random() * .6;
+  }
+  mice = mice.filter(m => {
+    m.x -= (SPEED + 70) * dt;
+    const hit = m.x + 16 > player.x && m.x - 16 < player.x + player.w &&
+                m.y + 9 > player.y && m.y - 9 < player.y + player.h;
+    if (hit) { hits++; score = Math.max(0, score - 2); pops.push({ x: m.x, y: m.y, life: .6, text: "-2" }); }
+    return !hit && m.x > -30;
   });
   pops.forEach(p => { p.life -= dt; p.y -= 60 * dt; });
   pops = pops.filter(p => p.life > 0);
@@ -121,10 +135,7 @@ function update(dt) {
 function drawBackground() {
   const img = ASSETS.background.img;
   if (img) {
-    // const off = scroll * .3 % W;
-    // ctx.drawImage(img, -off, 0, W, H);
-    // ctx.drawImage(img, W - off, 0, W, H);
-    ctx.drawImage(img, 0, 0, W, H); // fixed: no scroll offset
+    ctx.drawImage(img, 0, 0, W, H);
     return;
   }
   const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -152,6 +163,14 @@ function drawItem(t) {
   ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
+function drawMouse(m, ctx = $("game").getContext("2d")) {
+  const dot = (x, y, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(m.x + x, m.y + y, r, 0, Math.PI * 2); ctx.fill(); };
+  ctx.strokeStyle = "#ffb3c1"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(m.x + 12, m.y + 3); ctx.quadraticCurveTo(m.x + 26, m.y - 8, m.x + 32, m.y + 4); ctx.stroke();
+  dot(0, 0, 11, "#b8b4c4"); dot(7, 1, 9, "#b8b4c4"); dot(-10, 2, 7, "#b8b4c4");
+  dot(-6, -9, 6, "#ffb3c1"); dot(-12, 0, 2, "#1d1535"); dot(-17, 3, 2, "#ff6f91");
+}
+function tally() { return NAMES.map((n, i) => `${n} ${counts[i]}`).join("   "); }
 function render() {
   drawBackground();
   ctx.fillStyle = "#2f7d5b"; ctx.fillRect(0, GROUND, W, H - GROUND);
@@ -160,45 +179,83 @@ function render() {
   ctx.fillStyle = "#c96f3b";
   plats.forEach(p => ctx.fillRect(p.x, p.y, p.w, 18));
   items.forEach(drawItem);
+  mice.forEach(m => drawMouse(m));
   const p = ASSETS.players[chosen];
   if (p.img) ctx.drawImage(p.img, player.x, player.y, player.w, player.h);
   else drawBuddy(ctx, p.color, player.x, player.y, player.w, player.h);
   ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
-  pops.forEach(o => ctx.fillText("+" + POINTS, o.x, o.y));
+  pops.forEach(o => ctx.fillText(o.text, o.x, o.y));
   if (state !== "play") return;
   ctx.fillStyle = "#1d1535"; ctx.fillRect(12, 12, W - 24, 38);
-  ctx.fillStyle = "#ffcf33"; ctx.textAlign = "left"; ctx.fillText(`Points ${score} / ${GOAL}`, 24, 39);
+  ctx.fillStyle = "#ffcf33"; ctx.textAlign = "left"; ctx.fillText(`Points ${score}   ${tally()}   Hits ${hits}`, 24, 39);
   ctx.textAlign = "right"; ctx.fillText(`${Math.ceil(time)}s`, W - 24, 39);
 }
 
 // ----- Result + roulette -----
-let options, angle, velocity, wheelState;
+let picked, options, angle, velocity, wheelState;
 const COLORS = ["#e8437a", "#ffb020", "#2bb3a3", "#7c5cd6"];
 
 function finish() {
   state = "message";
-  const won = score >= GOAL;
-  $("big").textContent = won ? "YOU WON" : "YOU CHOOSE";
-  $("final").textContent = `You scored ${score} points`;
-  options = won ? ["play", "treat", "outie", "special"] : ["chicken", "fish", "rabbit", "special"];
+  const most = Math.max(...counts);
+  const top = PRIZES.filter((p, i) => counts[i] === most);
+  if (top.length > 1) spinWheel("It's a tie! Spin for your prize", top, congratulate);
+  else congratulate(top[0]);
+}
+function message(big, detail = "") {
+  state = "message";
+  $("big").textContent = big;
+  $("final").textContent = detail;
+  $("bigMouse").classList.add("hidden");
+  $("again").classList.add("hidden");
   show("message");
-  setTimeout(() => {
-    state = "wheel"; wheelState = "ready"; angle = 0; velocity = 0;
-    $("wheelTitle").textContent = won ? "Spin for your reward" : "Spin to choose";
-    $("spin").textContent = "Spin (Enter)";
-    show("roulette"); drawWheel();
-  }, 2000);
+}
+function menuPopup(detail) {
+  message("All done!", detail);
+  state = "end";
+  $("again").classList.remove("hidden");
+}
+function congratulate(prize) {
+  const i = PRIZES.indexOf(prize);
+  message(`Congratulations! You got ${counts[i]} of ${NAMES[i]}!`, `Your prize: ${prize}`);
+  setTimeout(() => afterResult(prize), 5000); // step 2: wait 5 seconds
+}
+function afterResult(prize) {
+  if (hits >= 2) {
+    message(`Oh no, you lost ${hits * POINTS} points.\nPenalty time!`);
+    setTimeout(() => spinWheel("Spin the wheel", ["no extra treat", "no play"],
+      result => menuPopup(`Prize: ${prize}. Penalty: ${result}.`)), 2500);
+  } else if (hits === 0) {
+    message("Go forth and eat to your fullest");
+    const c = $("bigMouse").getContext("2d");
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, 180, 96);
+    c.setTransform(3, 0, 0, 3, 70, 54);
+    drawMouse({ x: 0, y: 0 }, c);
+    $("bigMouse").classList.remove("hidden");
+    setTimeout(() => menuPopup(`Prize: ${prize}`), 4000);
+  } else {
+    menuPopup(`Prize: ${prize}`);
+  }
+}
+function spinWheel(title, list, done) {
+  state = "wheel"; wheelState = "ready"; angle = 0; velocity = 0;
+  options = list; onDone = done;
+  $("wheelTitle").textContent = title;
+  $("spin").textContent = "Spin (Enter)";
+  show("roulette"); drawWheel();
 }
 function drawWheel() {
   const c = $("wheel").getContext("2d");
   c.clearRect(0, 0, 400, 400);
+  const step = Math.PI * 2 / options.length;
   options.forEach((label, i) => {
-    const a = angle + i * Math.PI / 2;
+    const a = angle + i * step;
     c.fillStyle = COLORS[i];
-    c.beginPath(); c.moveTo(200, 200); c.arc(200, 200, 185, a, a + Math.PI / 2); c.fill();
-    c.save(); c.translate(200, 200); c.rotate(a + Math.PI / 4);
-    c.fillStyle = "#fff"; c.font = "bold 28px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-    c.fillText(label, 112, 0); c.restore();
+    c.beginPath(); c.moveTo(200, 200); c.arc(200, 200, 185, a, a + step); c.fill();
+    c.save(); c.translate(200, 200); c.rotate(a + step / 2);
+    c.fillStyle = "#fff"; c.font = "bold 22px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(label, 108, 0); c.restore();
   });
   c.fillStyle = "#fff8ea"; // pointer
   c.beginPath(); c.moveTo(175, 0); c.lineTo(225, 0); c.lineTo(200, 48); c.fill();
@@ -211,7 +268,7 @@ function pressWheel() {
     wheelState = "stopping"; velocity *= .7 + Math.random() * .5;
     $("spin").textContent = "Stopping...";
   } else if (wheelState === "done") {
-    state = "select"; reset(); show("select");
+    onDone(picked);
   }
 }
 function spinStep(dt) {
@@ -222,8 +279,8 @@ function spinStep(dt) {
     wheelState = "done";
     const turn = Math.PI * 2;
     const at = ((-Math.PI / 2 - angle) % turn + turn) % turn;
-    $("wheelTitle").textContent = `You got: ${options[Math.floor(at / (Math.PI / 2))]}!`;
-    $("spin").textContent = "Play again (Enter)";
+    $("wheelTitle").textContent = `You got: ${(picked = options[Math.floor(at / (turn / options.length))])}!`;
+    $("spin").textContent = "Continue (Enter)";
   }
   drawWheel();
 }
@@ -242,8 +299,11 @@ addEventListener("keydown", e => {
   } else if (state === "play") {
     if (e.code === "Space" && player.ground) { player.vy = -640; player.ground = false; }
   } else if (state === "wheel" && enter) pressWheel();
+  else if (state === "end" && enter) again();
 });
 addEventListener("keyup", e => keys[e.code] = false);
+function again() { location.reload(); } // fresh start: nothing carries over
+$("again").onclick = again;
 $("start").onclick = start;
 $("spin").onclick = pressWheel;
 
@@ -257,9 +317,8 @@ function loop(now) {
 }
 choose(0); reset(); requestAnimationFrame(loop);
 function resize() {
-  const scale = Math.min(innerWidth / 900, innerHeight / 506) * 0.98;
-  document.querySelector(".game").style.transform =
-    `translate(-50%, -50%) scale(${scale})`;
+  const k = Math.min(innerWidth / 900, innerHeight / 506) * .98;
+  document.querySelector(".game").style.transform = `translate(-50%, -50%) scale(${k})`;
 }
 addEventListener("resize", resize);
 resize();

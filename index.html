@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gem Dash</title>
+  <title>The Gilbert Game</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,13 +11,22 @@
   <canvas id="game" width="900" height="506"></canvas>
 
   <div id="select" class="screen">
-    <h1>Pick your player</h1>
+    <h1>Which cat are you playing today?</h1>
     <div id="cards" class="cards"></div>
     <button id="start" class="action">Start (Enter)</button>
-    <p>Get 200 points in 10 seconds. Arrows move, Space jumps.</p>
+    <p>Time is 10 seconds. <br>
+      Pick up the targets to score points.<br>
+      Stars win chicken, gems win fish, jewels win special. <br> 
+      Dodge the mice! <br>
+      Left and right arrows move, Space jumps.</p>
   </div>
 
-  <div id="message" class="screen hidden"><div id="big" class="big"></div><p id="final"></p></div>
+  <div id="message" class="screen hidden">
+  <div id="big" class="big"></div>
+  <canvas id="bigMouse" class="hidden" width="180" height="96"></canvas>
+  <p id="final"></p>
+  <button id="again" class="action hidden">Go back to Main Menu</button>
+</div>
 
   <div id="roulette" class="screen hidden">
     <h1 id="wheelTitle"></h1>
