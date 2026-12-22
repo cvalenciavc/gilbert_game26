@@ -48,11 +48,11 @@ button:focus-visible{outline:3px solid #7ee8fa}
 <script>
 // ===== IMAGE PLACEHOLDERS: put your file paths in src, e.g. "assets/bg.png" =====
 const ASSETS = {
-  background: { src: "" },
+  background: { src: "assets/background.png" },
   players: [
-    { name: "Runner Red",  src: "", color: "#ff595e" },
-    { name: "Jumper Blue", src: "", color: "#2e9bea" },
-    { name: "Dash Green",  src: "", color: "#8ac926" }
+    { name: "Sally",  src: "assets/sally.png", color: "#ff595e" },
+    { name: "Casper", src: "assets/casper.png", color: "#2e9bea" },
+    { name: "Gilbert",  src: "assets/gilbert.png", color: "#8ac926" }
   ],
   targets: [ // picked at random; each is worth POINTS
     { src: "", color: "#ffcf33", sides: 5 },  // star
@@ -169,9 +169,10 @@ function update(dt) {
 function drawBackground() {
   const img = ASSETS.background.img;
   if (img) {
-    const off = scroll * .3 % W;
-    ctx.drawImage(img, -off, 0, W, H);
-    ctx.drawImage(img, W - off, 0, W, H);
+    // const off = scroll * .3 % W;
+    // ctx.drawImage(img, -off, 0, W, H);
+    // ctx.drawImage(img, W - off, 0, W, H);
+    ctx.drawImage(img, 0, 0, W, H); // fixed: no scroll offset
     return;
   }
   const g = ctx.createLinearGradient(0, 0, 0, H);
