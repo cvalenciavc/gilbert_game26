@@ -1,32 +1,43 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The Gilbert Game</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Gilbert Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Great+Vibes&family=Henny+Penny&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<section id="landing" class="page">
+  <div class="glitter"></div>
+  <h1 class="merry">Merry Christmas!<br>2026</h1>
+  <p class="lets">Let's Play!</p>
+  <button id="enter" class="action">Click here!</button>
+</section>
+
+<section id="credits" class="page hidden">
+  <h1 class="neon">Thank you for playing!!</h1>
+  <h2>Cast</h2>
+  <p>Sally, Casper and Gilbert Jenne</p>
+  <h2>Production</h2>
+  <p>Produced by: Claudine Valencia<br>Game design: Claudine Valencia<br>Art and design: Claudine Valencia<br>Code: Claudine Valencia and Claude.ai</p>
+  <button id="home" class="action">Go Back to Main Menu</button>
+</section>
+
 <div class="game">
+  <div id="welcome" class="hidden"><h1>😺Welcome to the Breckenridge Catlympics😺</h1></div>
   <canvas id="game" width="900" height="506"></canvas>
 
   <div id="select" class="screen">
     <h1>Which cat are you playing today?</h1>
     <div id="cards" class="cards"></div>
     <button id="start" class="action">Start (Enter)</button>
-    <p>Time is 10 seconds. <br>
-      Pick up the targets to score points.<br>
-      Stars win chicken, gems win fish, jewels win special. <br> 
-      Dodge the mice! <br>
-      Left and right arrows move, Space jumps.</p>
+    <p>Time is 20 seconds. <br>Stars win Chicken, Gems win Fish, Jewels win Special Menu!!!🥳 <br> Dodge the mice, or you lose points!🙀🙀🙀 <br> Arrows move, Space jumps.</p>
   </div>
 
-  <div id="message" class="screen hidden">
-  <div id="big" class="big"></div>
-  <canvas id="bigMouse" class="hidden" width="180" height="96"></canvas>
-  <p id="final"></p>
-  <button id="again" class="action hidden">Go back to Main Menu</button>
-</div>
+  <div id="message" class="screen hidden"><div id="big" class="big"></div><canvas id="bigMouse" class="hidden" width="180" height="96"></canvas><p id="final"></p><button id="again" class="action hidden">Press Enter</button></div>
 
   <div id="roulette" class="screen hidden">
     <h1 id="wheelTitle"></h1>
@@ -35,6 +46,6 @@
   </div>
 </div>
 
-  <script src="script.js"></script>
+<script src="script.js"></script>
 </body>
 </html>

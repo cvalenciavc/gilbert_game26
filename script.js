@@ -5,14 +5,14 @@ const ASSETS = {
     { name: "Casper", src: "assets/casper.png", color: "#2e9bea" },
     { name: "Gilbert",  src: "assets/gilbert.png", color: "#8ac926" }
   ],
-  targets: [ 
+  targets: [ // picked at random; each is worth POINTS
     { src: "", color: "#ffcf33", sides: 5 },  // star
     { src: "", color: "#4ee6d0", sides: 4 },  // gem
     { src: "", color: "#ff6fb5", sides: 6 }   // jewel
   ]
 };
 const ROUND = 20, POINTS = 2;
-const NAMES = ["Stars", "Gems", "Jewels"], PRIZES = ["chicken", "fish", "special"];
+const NAMES = ["Stars", "Gems", "Jewels"], PRIZES = ["Chicken", "Fish", "Special Menu!!!"];
 let counts, hits, mice, mouseT, onDone;
 
 const $ = id => document.getElementById(id);
@@ -24,7 +24,7 @@ function load(a) {
 }
 [ASSETS.background, ...ASSETS.players, ...ASSETS.targets].forEach(load);
 
-// Placeholder character, used until you add an image
+// targets
 function drawBuddy(c, color, x, y, w, h) {
   c.fillStyle = color;
   c.beginPath(); c.roundRect(x, y, w, h, w * .35); c.fill();
@@ -36,15 +36,15 @@ function drawBuddy(c, color, x, y, w, h) {
   c.fillRect(x + w * .78, y + h * .30, w * .10, h * .12);
 }
 
-let state = "select", chosen = 0, score, time, player, items, plats, pops;
+let state = "landing", chosen = 0, score, time, player, items, plats, pops;
 let spawnT, platT, scroll = 0, clock = 0, last = performance.now();
 const keys = {};
 
 // ----- Character select -----
 ASSETS.players.forEach((p, i) => {
   const temp = document.createElement("canvas");
-  temp.width = temp.height = 80;
-  drawBuddy(temp.getContext("2d"), p.color, 10, 4, 60, 72);
+  temp.width = temp.height = 240;
+  drawBuddy(temp.getContext("2d"), p.color, 30, 12, 180, 216);
   const b = document.createElement("button");
   b.className = "card";
   b.innerHTML = `<img alt="" src="${p.src || temp.toDataURL()}">${p.name}`;
@@ -63,7 +63,7 @@ function show(id) {
 // ----- Game -----
 function reset() {
   score = 0; time = ROUND; spawnT = 0; platT = 0;
-  player = { x: 120, y: GROUND - 50, w: 42, h: 50, vy: 0, ground: true };
+  player = { x: 120, y: GROUND - 72, w: 60, h: 72, vy: 0, ground: true };
   items = []; plats = []; pops = [];
   counts = [0, 0, 0]; hits = 0; mice = []; mouseT = .6;
   for (let x = 330; x < W; x += 210) cluster(x);
@@ -89,21 +89,24 @@ function update(dt) {
   player.x += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 360 * dt;
   player.x = Math.max(8, Math.min(W - player.w - 8, player.x));
   if (!player.ground && keys.ArrowDown) player.vy += 1400 * dt;
-  if (!player.ground && keys.ArrowUp && player.vy > -180) player.vy -= 480 * dt;
 
   const before = player.y + player.h;
   player.vy += 1550 * dt;
   player.y += player.vy * dt;
   player.ground = false;
-  const land = top => { player.y = top - player.h; player.vy = 0; player.ground = true; };
-  if (player.vy >= 0) for (const p of plats)
+  const land = top => { player.y = top - player.h; player.vy = 0; player.ground = true; player.boosted = false; };
+  if (player.vy >= 0 && !keys.ArrowDown) for (const p of plats)
     if (player.x + player.w > p.x && player.x < p.x + p.w && before <= p.y + 8 && player.y + player.h >= p.y) land(p.y);
   if (player.y + player.h >= GROUND) land(GROUND);
 
-  if ((spawnT -= dt) <= 0) { cluster(W + 20); spawnT = .55; }
+  if ((spawnT -= dt) <= 0) { cluster(W + 20); spawnT = .35; }
   if ((platT -= dt) <= 0) {
-    plats.push({ x: W + 20, y: GROUND - (Math.random() < .5 ? 90 : 160), w: 150 });
-    platT = 1.1;
+    plats.push({
+      x: W + 20 + Math.random() * 120,               // random spacing
+      y: GROUND - 70 - Math.random() * 170,          // random height
+      w: 70 + Math.random() * 50                     // 70 to 120 px long
+    });
+    platT = .5 + Math.random() * .5;
   }
   plats.forEach(p => p.x -= SPEED * dt);
   plats = plats.filter(p => p.x + p.w > 0);
@@ -118,7 +121,7 @@ function update(dt) {
   });
   if ((mouseT -= dt) <= 0) {
     mice.push({ x: W + 30, y: GROUND - (Math.random() < .7 ? 12 : 125) });
-    mouseT = .9 + Math.random() * .6;
+    mouseT = .6 + Math.random() * .4;
   }
   mice = mice.filter(m => {
     m.x -= (SPEED + 70) * dt;
@@ -132,21 +135,10 @@ function update(dt) {
 }
 
 // ----- Drawing -----
-function drawBackground() {
-  const img = ASSETS.background.img;
-  if (img) {
-    ctx.drawImage(img, 0, 0, W, H);
-    return;
-  }
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#4b3b8f"); g.addColorStop(1, "#ff9e7a");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#6d4a92";
-  for (let x = -(scroll * .25 % 300); x < W + 300; x += 300) {
-    ctx.beginPath(); ctx.arc(x, GROUND + 60, 190, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = "#fff8ea"; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
-  ctx.fillText("Background image placeholder", W / 2, 75);
+function drawBackground() {   // see-through gray-white, so the page image shows behind
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(236, 238, 242, 0.6)";
+  ctx.fillRect(0, 0, W, H);
 }
 function drawItem(t) {
   const y = t.y + Math.sin(clock * 6 + t.x / 40) * 4;
@@ -167,23 +159,24 @@ function drawMouse(m, ctx = $("game").getContext("2d")) {
   const dot = (x, y, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(m.x + x, m.y + y, r, 0, Math.PI * 2); ctx.fill(); };
   ctx.strokeStyle = "#ffb3c1"; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(m.x + 12, m.y + 3); ctx.quadraticCurveTo(m.x + 26, m.y - 8, m.x + 32, m.y + 4); ctx.stroke();
-  dot(0, 0, 11, "#b8b4c4"); dot(7, 1, 9, "#b8b4c4"); dot(-10, 2, 7, "#b8b4c4");
+  dot(0, 0, 11, "#7d7891"); dot(7, 1, 9, "#7d7891"); dot(-10, 2, 7, "#7d7891");
   dot(-6, -9, 6, "#ffb3c1"); dot(-12, 0, 2, "#1d1535"); dot(-17, 3, 2, "#ff6f91");
 }
 function tally() { return NAMES.map((n, i) => `${n} ${counts[i]}`).join("   "); }
 function render() {
   drawBackground();
+  if (state === "intro" || state === "landing") return;
   ctx.fillStyle = "#2f7d5b"; ctx.fillRect(0, GROUND, W, H - GROUND);
   ctx.fillStyle = "#7bd66f";
   for (let x = -(scroll % 60); x < W; x += 60) ctx.fillRect(x, GROUND, 40, 10);
   ctx.fillStyle = "#c96f3b";
-  plats.forEach(p => ctx.fillRect(p.x, p.y, p.w, 18));
+  plats.forEach(p => ctx.fillRect(p.x, p.y, p.w, 28));
   items.forEach(drawItem);
   mice.forEach(m => drawMouse(m));
   const p = ASSETS.players[chosen];
   if (p.img) ctx.drawImage(p.img, player.x, player.y, player.w, player.h);
   else drawBuddy(ctx, p.color, player.x, player.y, player.w, player.h);
-  ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+  ctx.font = "bold 22px 'Comic Sans MS', cursive"; ctx.textAlign = "center"; ctx.fillStyle = "#1d1535";
   pops.forEach(o => ctx.fillText(o.text, o.x, o.y));
   if (state !== "play") return;
   ctx.fillStyle = "#1d1535"; ctx.fillRect(12, 12, W - 24, 38);
@@ -211,7 +204,7 @@ function message(big, detail = "") {
   show("message");
 }
 function menuPopup(detail) {
-  message("All done!", detail);
+  message("😁All done!😁", detail);
   state = "end";
   $("again").classList.remove("hidden");
 }
@@ -222,9 +215,9 @@ function congratulate(prize) {
 }
 function afterResult(prize) {
   if (hits >= 2) {
-    message(`Oh no, you lost ${hits * POINTS} points.\nPenalty time!`);
-    setTimeout(() => spinWheel("Spin the wheel", ["no extra treat", "no play"],
-      result => menuPopup(`Prize: ${prize}. Penalty: ${result}.`)), 2500);
+    const penalty = hits >= 6 ? "no play" : "no treat";
+    message(`But... you lost ${hits * POINTS} points.\nPenalty for tonight... ${penalty}!😿😿😿`);
+    setTimeout(() => menuPopup(`Prize: ${prize}. Penalty: ${penalty}.`), 4000);
   } else if (hits === 0) {
     message("Go forth and eat to your fullest");
     const c = $("bigMouse").getContext("2d");
@@ -254,7 +247,7 @@ function drawWheel() {
     c.fillStyle = COLORS[i];
     c.beginPath(); c.moveTo(200, 200); c.arc(200, 200, 185, a, a + step); c.fill();
     c.save(); c.translate(200, 200); c.rotate(a + step / 2);
-    c.fillStyle = "#fff"; c.font = "bold 22px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = "#fff"; c.font = "bold 22px 'Comic Sans MS', cursive"; c.textAlign = "center"; c.textBaseline = "middle";
     c.fillText(label, 108, 0); c.restore();
   });
   c.fillStyle = "#fff8ea"; // pointer
@@ -285,26 +278,69 @@ function spinStep(dt) {
   drawWheel();
 }
 
+function jump() {
+  player.vy = -640;
+  player.ground = false;
+}
+function superJump() {   // Up arrow or second Space
+  if (player.boosted) return;
+  player.boosted = true;
+  player.vy = -800;
+  player.ground = false;
+}
+
 // ----- Input + loop -----
 addEventListener("keydown", e => {
   if (["Space", "Enter", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
   keys[e.code] = true;
   if (e.repeat) return;
   const enter = e.key === "Enter";
-  if (state === "select") {
+  if (state === "landing") {
+    if (enter) openMenu();
+  } else if (state === "credits") {
+    if (enter) goHome();
+  } else if (state === "select") {
     if (e.code === "ArrowLeft") choose(chosen - 1);
     if (e.code === "ArrowRight") choose(chosen + 1);
     if (["1", "2", "3"].includes(e.key)) choose(e.key - 1);
     if (enter) start();
   } else if (state === "play") {
-    if (e.code === "Space" && player.ground) { player.vy = -640; player.ground = false; }
+    if (e.code === "Space") player.ground ? jump() : superJump();
+    if (e.code === "ArrowUp") superJump();
   } else if (state === "wheel" && enter) pressWheel();
   else if (state === "end" && enter) again();
 });
 addEventListener("keyup", e => keys[e.code] = false);
-function again() { location.reload(); } // fresh start: nothing carries over
+function again() {          // "Press Enter" opens the end credits
+  state = "credits";
+  $("credits").classList.remove("hidden");
+}
+function goHome() { location.reload(); }
+function openMenu() {      // intro: background, then canvas, then welcome, then menu
+  state = "intro";
+  $("landing").classList.add("hidden");
+  show("");
+  const STEP = 3000;       // 3 seconds between transitions
+  document.body.classList.add("bg-in");
+  setTimeout(() => document.body.classList.add("game-in"), STEP);
+  setTimeout(() => $("welcome").classList.remove("hidden"), STEP * 2);
+  setTimeout(() => {
+    $("welcome").classList.add("hidden");
+    state = "select";
+    show("select");
+  }, STEP * 3);
+}
 $("again").onclick = again;
 $("start").onclick = start;
+$("enter").onclick = openMenu;
+$("home").onclick = goHome;
+if (ASSETS.background.src) document.body.style.setProperty("--bg", `url("${new URL(ASSETS.background.src, location.href)}")`);
+const GLITTER = ["#ff3b3b", "#ffe066", "#ffffff"];
+for (let n = 0; n < 170; n++) {
+  const dot = document.createElement("i"), size = 3 + Math.random() * 6;
+  dot.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${size}px;height:${size}px;background:${GLITTER[n % 3]};animation-delay:${-Math.random() * 3}s`;
+  document.querySelectorAll(".glitter").forEach(box => box.append(dot.cloneNode()));
+}
 $("spin").onclick = pressWheel;
 
 function loop(now) {

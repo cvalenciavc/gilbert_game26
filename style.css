@@ -1,39 +1,59 @@
 *{box-sizing:border-box;margin:0;padding:0;font-family:"Trebuchet MS",system-ui,sans-serif}
-
 body{background:#1d1535;color:#fff8ea;min-height:100vh;display:grid;place-items:center;padding:12px}
 .game{position:relative;width:900px;max-width:100%;aspect-ratio:16/9;border:4px solid #fff8ea;border-radius:18px;overflow:hidden}
-
 canvas#game{width:100%;height:100%;display:block}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5%;background:rgba(29,21,53,.9);text-align:center;padding:12px;overflow:auto}
 .hidden{display:none!important}
-
 h1{font-size:clamp(22px,5vw,44px)}
-.big{font-size:clamp(40px,10vw,90px);color:#ffcf33;text-shadow:0 5px 0 #c2410c;animation:pop .5s ease-out}
-
+.big{font-size:52px;color:#ffcf33;text-shadow:0 5px 0 #c2410c;animation:pop .5s ease-out}
 @keyframes pop{from{transform:scale(.2)}to{transform:scale(1)}}
 .cards{display:flex;gap:14px}
-
 button{cursor:pointer;color:inherit;font-weight:700;border:3px solid transparent;border-radius:14px;background:#38295f}
 button:focus-visible{outline:3px solid #7ee8fa}
-
 .card{padding:10px;width:clamp(85px,18vw,160px)}
 .card img{width:60%;aspect-ratio:1;object-fit:contain;display:block;margin:0 auto 6px}
 .card.on{border-color:#ffcf33;background:#51398a;transform:translateY(-5px)}
 .action{background:#e8437a;padding:10px 24px;font-size:16px}
-
 #wheel{width:auto;height:58%;max-width:90%;aspect-ratio:1}
-
 @media (prefers-reduced-motion:reduce){.big{animation:none}}
-
-body { overflow: hidden; }
-.game {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  width: 900px;
-  height: 506px;
-  max-width: none;
-}
-
+body{overflow:hidden}
+.game{position:fixed;left:50%;top:50%;width:900px;height:506px;max-width:none}
 .big{white-space:pre-line}
 #bigMouse{width:240px;height:auto;margin:0 auto}
+
+/* ===== Fonts ===== */
+*{font-family:"Comic Sans MS","Comic Sans","Comic Neue",cursive}
+h1,h2,.big{font-family:"Caveat Brush",cursive;font-weight:400}
+/* ===== Fixed page background (image is set from ASSETS in script.js) ===== */
+body{background:linear-gradient(#0f3d5c,#7a2e4d) center/cover fixed}
+.screen{background:rgba(29,21,53,.82)}
+/* ===== Bigger player frames ===== */
+.card{width:220px;font-size:18px}
+.card img{width:170px}
+/* ===== Full-page screens ===== */
+.page{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;text-align:center;padding:24px;overflow:auto}
+.page>*{position:relative}
+#landing{background:#0b6b3a}
+.page>.glitter{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+/* ===== GLITTER SPEED: smaller number = faster ===== */
+#landing{--glitter-speed:1.8s}
+#credits{--glitter-speed:3s}
+.glitter i{position:absolute;border-radius:50%;animation:twinkle var(--glitter-speed) infinite alternate}
+@keyframes twinkle{from{opacity:.15;transform:scale(.5)}to{opacity:1;transform:scale(1.3)}}
+.merry{font-family:"Great Vibes",cursive;font-size:clamp(52px,11vw,130px);line-height:1.15;text-shadow:0 4px 12px #0008}
+.lets{font-family:"Henny Penny",cursive;font-size:clamp(28px,5vw,48px);color:#ffe066}
+#landing .action{font-size:22px;background:#c1121f}
+#credits{background:#0d0a1f}
+.neon{font-size:clamp(44px,8vw,88px);font-weight:700;-webkit-text-stroke:1px #fff;text-shadow:0 0 6px #fff,0 0 16px #ff4fd8,0 0 36px #ff4fd8;animation:flicker 2.5s infinite}
+@keyframes flicker{0%,18%,22%,53%,57%,100%{opacity:1}20%,55%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.glitter i,.neon{animation:none}}
+
+/* ===== Intro fades (3 seconds each) ===== */
+body{background:#0d0a1f}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--bg,linear-gradient(#0f3d5c,#7a2e4d)) center/cover;opacity:0;transition:opacity 3s}
+body.bg-in::before{opacity:1}
+.game{opacity:0;transition:opacity 3s}
+body.game-in .game{opacity:1}
+#welcome{position:absolute;inset:0;z-index:2;display:grid;place-items:center;color:#1d1535;font-size:34px;text-align:center;animation:fadein 1.5s}
+#select{animation:fadein 1s}
+@keyframes fadein{from{opacity:0}}
