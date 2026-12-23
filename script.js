@@ -318,6 +318,8 @@ function again() {          // "Press Enter" opens the end credits
 function goHome() { location.reload(); }
 function openMenu() {      // intro: background, then canvas, then welcome, then menu
   state = "intro";
+  $("music").volume = 0.5;
+  $("music").play().catch(() => {});
   $("landing").classList.add("hidden");
   show("");
   const STEP = 3000;       // 3 seconds between transitions
