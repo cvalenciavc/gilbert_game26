@@ -1,9 +1,9 @@
 const ASSETS = {
   background: { src: "assets/background.png" },
   players: [
-    { name: "Sally",  src: "assets/sally.png", color: "#ff595e" },
-    { name: "Casper", src: "assets/casper.png", color: "#2e9bea" },
-    { name: "Gilbert",  src: "assets/gilbert.png", color: "#8ac926" }
+    { name: "Sally",  src: "assets/Sally.png", color: "#ff595e" },
+    { name: "Casper", src: "assets/Casper.png", color: "#2e9bea" },
+    { name: "Gilbert",  src: "assets/Gilbert.png", color: "#8ac926" }
   ],
   targets: [ // picked at random; each is worth POINTS
     { src: "", color: "#ffcf33", sides: 5 },  // star
