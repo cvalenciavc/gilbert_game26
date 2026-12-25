@@ -6,41 +6,70 @@
 <title>The Gilbert Game</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Great+Vibes&family=Henny+Penny&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Great+Vibes&family=Henny+Penny&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <section id="landing" class="page">
   <div class="glitter"></div>
-  <h1 class="merry">Merry Christmas!<br>2026</h1>
+  <h1 class="merry">Merry Christmas!</h1>
   <p class="lets">Let's Play!</p>
   <button id="enter" class="action">Click here!</button>
 </section>
 
 <section id="credits" class="page hidden">
+  <div class="glitter"></div>
   <h1 class="neon">Thank you for playing!!</h1>
   <h2>Cast</h2>
-  <p>Sally, Casper and Gilbert</p>
-  <h2>Production</h2>
-  <p>Produced by: cvalencia<br>Game design: cvalencia<br>Art and design: cvalencia<br>Code: cvalencia and Claude.ai</p>
+  <p>Player as Sally/Casper/Gilbert</p>
+  <h2>Production, Design, and Photography</h2>
+  <p>cvalencia</p>
+  <h2>Code</h2>
+  <p>cvalencia and Anthropic Claude</p>
   <h2>Music</h2>
-  <p>"Children" by The_Mountain<br>
-    <a href="https://pixabay.com/music/happy-childrens-tunes-children-522447/" target="_blank" rel="noopener" style="color:#7ee8fa">From Pixabay</a></p>
-  <button id="home" class="action">Go Back to Main Menu</button>
+  <p>"Children" by The_Mountain<br><a href="https://pixabay.com/music/happy-childrens-tunes-children-522447/" target="_blank" rel="noopener" style="color:#7ee8fa">From Pixabay</a></p>
+  <div class="row"><button id="extraBtn" class="action">Extra Content</button><button id="home" class="action">Go back to Main Menu</button></div>
 </section>
 
+<section id="extra" class="page hidden">
+  <h1>Extra Content</h1>
+  <div class="videos">
+    <figure><video src="assets/video1.mov" controls playsinline preload="metadata"></video>
+      <figcaption>Name: Gilbert on a Tree<br>Video by:</figcaption></figure>
+    <figure><video src="assets/video2.mov" controls playsinline preload="metadata"></video>
+      <figcaption>Name: Gilbert's Adventure<br>Video by:</figcaption></figure>
+    <figure><video src="assets/video3.mov" controls playsinline preload="metadata"></video>
+      <figcaption>Name: Sally's Sunset<br>Video by:</figcaption></figure>
+  </div>
+  <button id="home2" class="action">Go back to Main Menu</button>
+</section>
+
+<div id="audiobar" class="hidden">
+  <button id="playPause">⏸ Pause</button>
+  <label>🔊 <input id="volume" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+</div>
+
 <div class="game">
-  <div id="welcome" class="hidden"><h1>😺Welcome to the Breckenridge Catlympics😺</h1></div>
+  <div id="welcome" class="hidden"><h1>Welcome to the Game</h1></div>
   <canvas id="game" width="900" height="506"></canvas>
 
   <div id="select" class="screen">
-    <h1>Which cat are you playing today?</h1>
+    <h1>Pick your player</h1>
     <div id="cards" class="cards"></div>
-    <button id="start" class="action">Start (Enter)</button>
-    <p>Time is 20 seconds. <br>Stars win Chicken, Gems win Fish, Jewels win Special Menu!!!🥳 <br> Dodge the mice, or you lose points!🙀🙀🙀 <br> Arrows move, Space jumps.</p>
+    <button id="start" class="action">Next (Enter)</button>
   </div>
 
-  <div id="message" class="screen hidden"><div id="big" class="big"></div><canvas id="bigMouse" class="hidden" width="180" height="96"></canvas><p id="final"></p><button id="again" class="action hidden">Press Enter</button></div>
+  <div id="rules" class="screen hidden">
+    <h1>Game Mechanics</h1>
+    <p>You have 20 seconds. Each item you catch is worth 2 points.</p>
+    <p>⭐ Yellow stars win <b>chicken</b><br>💎 Teal gems win <b>fish</b><br>🌸 Pink jewels win <b>special</b></p>
+    <p>Your prize is the item you collect the most.<br>If there is a tie, spin the roulette to pick your prize!</p>
+    <p>🐭 Each mouse you hit takes away 2 points.<br>1 to 5 mice: <b>no treat</b><br>6 or more mice: <b>no play</b></p>
+    <p>Arrows move. Space jumps (twice for a higher jump).</p>
+    <button id="play" class="action">Start (Enter)</button>
+  </div>
+
+  <div id="message" class="screen hidden"><div id="big" class="big"></div><img id="doneImg" class="hidden" src="assets/Xmas_Sally.png" alt="All done picture"><canvas id="bigMouse" class="hidden" width="180" height="96"></canvas><p id="final"></p><button id="again" class="action hidden">Press Enter</button></div>
 
   <div id="roulette" class="screen hidden">
     <h1 id="wheelTitle"></h1>
@@ -50,7 +79,6 @@
 </div>
 
 <audio id="music" src="assets/the_mountain-children-522447.mp3" loop preload="auto"></audio>
-
 <script src="script.js"></script>
 </body>
 </html>

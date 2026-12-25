@@ -12,7 +12,7 @@ const ASSETS = {
   ]
 };
 const ROUND = 20, POINTS = 2;
-const NAMES = ["Stars", "Gems", "Jewels"], PRIZES = ["Chicken", "Fish", "Special Menu!!!"];
+const NAMES = ["Stars", "Gems", "Jewels"], PRIZES = ["chicken", "fish", "special"];
 let counts, hits, mice, mouseT, onDone;
 
 const $ = id => document.getElementById(id);
@@ -24,7 +24,6 @@ function load(a) {
 }
 [ASSETS.background, ...ASSETS.players, ...ASSETS.targets].forEach(load);
 
-// targets
 function drawBuddy(c, color, x, y, w, h) {
   c.fillStyle = color;
   c.beginPath(); c.roundRect(x, y, w, h, w * .35); c.fill();
@@ -57,8 +56,10 @@ function choose(i) {
   [...$("cards").children].forEach((c, n) => c.classList.toggle("on", n === chosen));
 }
 function show(id) {
-  ["select", "message", "roulette"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  ["select", "rules", "message", "roulette"].forEach(s => $(s).classList.toggle("hidden", s !== id));
 }
+
+function showRules() { state = "rules"; show("rules"); }
 
 // ----- Game -----
 function reset() {
@@ -166,10 +167,10 @@ function tally() { return NAMES.map((n, i) => `${n} ${counts[i]}`).join("   "); 
 function render() {
   drawBackground();
   if (state === "intro" || state === "landing") return;
-  ctx.fillStyle = "#2f7d5b"; ctx.fillRect(0, GROUND, W, H - GROUND);
-  ctx.fillStyle = "#7bd66f";
+  ctx.fillStyle = "#0b6b3a"; ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = "#ffffff";
   for (let x = -(scroll % 60); x < W; x += 60) ctx.fillRect(x, GROUND, 40, 10);
-  ctx.fillStyle = "#c96f3b";
+  ctx.fillStyle = "#c1121f";
   plats.forEach(p => ctx.fillRect(p.x, p.y, p.w, 28));
   items.forEach(drawItem);
   mice.forEach(m => drawMouse(m));
@@ -179,21 +180,22 @@ function render() {
   ctx.font = "bold 22px 'Comic Sans MS', cursive"; ctx.textAlign = "center"; ctx.fillStyle = "#1d1535";
   pops.forEach(o => ctx.fillText(o.text, o.x, o.y));
   if (state !== "play") return;
-  ctx.fillStyle = "#1d1535"; ctx.fillRect(12, 12, W - 24, 38);
-  ctx.fillStyle = "#ffcf33"; ctx.textAlign = "left"; ctx.fillText(`Points ${score}   ${tally()}   Hits ${hits}`, 24, 39);
+  ctx.fillStyle = "#0b6b3a"; ctx.fillRect(12, 12, W - 24, 38);
+  ctx.fillStyle = "#ffcf33"; ctx.textAlign = "left"; ctx.fillText(`${tally()}     Total points: ${score}`, 24, 39);
   ctx.textAlign = "right"; ctx.fillText(`${Math.ceil(time)}s`, W - 24, 39);
 }
 
 // ----- Result + roulette -----
 let picked, options, angle, velocity, wheelState;
-const COLORS = ["#e8437a", "#ffb020", "#2bb3a3", "#7c5cd6"];
+const COLORS = ["#c1121f", "#0b6b3a", "#d4941e"];
 
 function finish() {
   state = "message";
   const most = Math.max(...counts);
   const top = PRIZES.filter((p, i) => counts[i] === most);
-  if (top.length > 1) spinWheel("It's a tie! Spin for your prize", top, congratulate);
-  else congratulate(top[0]);
+  if (top.length === 1) return congratulate(top[0]);
+  message("It's a tie!", `${tally()}. Spin the roulette to pick your prize.`);
+  setTimeout(() => spinWheel("Spin for your prize", top, congratulate), 3500);
 }
 function message(big, detail = "") {
   state = "message";
@@ -201,10 +203,12 @@ function message(big, detail = "") {
   $("final").textContent = detail;
   $("bigMouse").classList.add("hidden");
   $("again").classList.add("hidden");
+  $("doneImg").classList.add("hidden");
   show("message");
 }
 function menuPopup(detail) {
-  message("😁All done!😁", detail);
+  message("All done!", detail);
+  $("doneImg").classList.remove("hidden");
   state = "end";
   $("again").classList.remove("hidden");
 }
@@ -214,11 +218,12 @@ function congratulate(prize) {
   setTimeout(() => afterResult(prize), 5000); // step 2: wait 5 seconds
 }
 function afterResult(prize) {
-  if (hits >= 2) {
+  if (hits >= 1) {
     const penalty = hits >= 6 ? "no play" : "no treat";
-    message(`But... you lost ${hits * POINTS} points.\nPenalty for tonight... ${penalty}!😿😿😿`);
+    const mouseWord = hits === 1 ? "mouse" : "mice";
+    message(`But you hit ${hits} ${mouseWord}!`, `Penalty is.... ${penalty}!`);
     setTimeout(() => menuPopup(`Prize: ${prize}. Penalty: ${penalty}.`), 4000);
-  } else if (hits === 0) {
+  } else {
     message("Go forth and eat to your fullest");
     const c = $("bigMouse").getContext("2d");
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -227,8 +232,6 @@ function afterResult(prize) {
     drawMouse({ x: 0, y: 0 }, c);
     $("bigMouse").classList.remove("hidden");
     setTimeout(() => menuPopup(`Prize: ${prize}`), 4000);
-  } else {
-    menuPopup(`Prize: ${prize}`);
   }
 }
 function spinWheel(title, list, done) {
@@ -291,6 +294,7 @@ function superJump() {   // Up arrow or second Space
 
 // ----- Input + loop -----
 addEventListener("keydown", e => {
+  if (state === "extra" || e.target.closest?.("#audiobar")) return;
   if (["Space", "Enter", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
   keys[e.code] = true;
   if (e.repeat) return;
@@ -303,6 +307,8 @@ addEventListener("keydown", e => {
     if (e.code === "ArrowLeft") choose(chosen - 1);
     if (e.code === "ArrowRight") choose(chosen + 1);
     if (["1", "2", "3"].includes(e.key)) choose(e.key - 1);
+    if (enter) showRules();
+  } else if (state === "rules") {
     if (enter) start();
   } else if (state === "play") {
     if (e.code === "Space") player.ground ? jump() : superJump();
@@ -318,6 +324,7 @@ function again() {          // "Press Enter" opens the end credits
 function goHome() { location.reload(); }
 function openMenu() {      // intro: background, then canvas, then welcome, then menu
   state = "intro";
+  $("audiobar").classList.remove("hidden");
   $("music").volume = 0.5;
   $("music").play().catch(() => {});
   $("landing").classList.add("hidden");
@@ -333,7 +340,8 @@ function openMenu() {      // intro: background, then canvas, then welcome, then
   }, STEP * 3);
 }
 $("again").onclick = again;
-$("start").onclick = start;
+$("start").onclick = showRules;
+$("play").onclick = start;
 $("enter").onclick = openMenu;
 $("home").onclick = goHome;
 if (ASSETS.background.src) document.body.style.setProperty("--bg", `url("${new URL(ASSETS.background.src, location.href)}")`);
@@ -360,3 +368,41 @@ function resize() {
 }
 addEventListener("resize", resize);
 resize();
+
+// ----- Music controls -----
+const music = $("music");
+function label() { $("playPause").textContent = music.paused ? "▶ Play" : "⏸ Pause"; }
+music.onplay = music.onpause = label;
+$("playPause").onclick = e => {
+  music.paused ? music.play().catch(() => {}) : music.pause();
+  if (e.detail) e.currentTarget.blur(); // keeps Enter and Space for the game
+};
+$("volume").oninput = e => music.volume = e.target.value;
+$("volume").onchange = e => e.target.blur();
+
+// ----- End screen picture placeholder -----
+function placeholder() {
+  $("doneImg").onerror = null;
+  $("doneImg").src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" rx="16" fill="#c1121f"/><text x="160" y="106" fill="#fff" font-size="20" text-anchor="middle">Image placeholder</text></svg>');
+}
+$("doneImg").onerror = placeholder;
+if ($("doneImg").complete && !$("doneImg").naturalWidth) placeholder();
+
+// ----- Extra content -----
+$("extraBtn").onclick = () => {
+  state = "extra";
+  $("credits").classList.add("hidden");
+  $("extra").classList.remove("hidden");
+};
+$("home2").onclick = goHome;
+let resumeMusic = false;
+const videos = [...document.querySelectorAll("video")];
+videos.forEach(v => {
+  v.onplay = () => {
+    videos.forEach(o => o !== v && o.pause()); // one video at a time
+    if (!music.paused) { resumeMusic = true; music.pause(); }
+  };
+  v.onpause = v.onended = () => setTimeout(() => {
+    if (resumeMusic && videos.every(o => o.paused || o.ended)) { resumeMusic = false; music.play().catch(() => {}); }
+  }, 100);
+});
