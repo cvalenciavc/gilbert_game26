@@ -380,6 +380,13 @@ $("playPause").onclick = e => {
 $("volume").oninput = e => music.volume = e.target.value;
 $("volume").onchange = e => e.target.blur();
 
+$("stopMusic").onclick = e => {
+  music.pause();
+  music.currentTime = 0;   // next Play starts from the beginning
+  resumeMusic = false;     // don't restart after a video
+  if (e.detail) e.currentTarget.blur();
+};
+
 // ----- End screen picture placeholder -----
 function placeholder() {
   $("doneImg").onerror = null;
