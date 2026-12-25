@@ -12,7 +12,7 @@ const ASSETS = {
   ]
 };
 const ROUND = 20, POINTS = 2;
-const NAMES = ["Stars", "Gems", "Jewels"], PRIZES = ["chicken", "fish", "special"];
+const NAMES = ["Stars", "Gems", "Jewels"], PRIZES = ["Chicken", "Fish", "Special Treat"];
 let counts, hits, mice, mouseT, onDone;
 
 const $ = id => document.getElementById(id);
@@ -207,7 +207,7 @@ function message(big, detail = "") {
   show("message");
 }
 function menuPopup(detail) {
-  message("All done!", detail);
+  message("👏All done!👏", detail);
   $("doneImg").classList.remove("hidden");
   state = "end";
   $("again").classList.remove("hidden");
@@ -221,7 +221,7 @@ function afterResult(prize) {
   if (hits >= 1) {
     const penalty = hits >= 6 ? "no play" : "no treat";
     const mouseWord = hits === 1 ? "mouse" : "mice";
-    message(`But you hit ${hits} ${mouseWord}!`, `Penalty is.... ${penalty}!`);
+    message(`But you hit ${hits} ${mouseWord}...`, `Penalty is.... ${penalty}!🙀🙀🙀`);
     setTimeout(() => menuPopup(`Prize: ${prize}. Penalty: ${penalty}.`), 4000);
   } else {
     message("Go forth and eat to your fullest");
